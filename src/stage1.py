@@ -16,6 +16,7 @@ import execute
 from label import label
 
 OUT = data.ROOT / "results" / "stage1"
+DROPS = data.ROOT / "configs" / "drops.json"  # {task_id: reason}
 HANDWRITTEN = data.ROOT / "configs" / "stage1_solutions.json"
 
 
@@ -47,6 +48,10 @@ def keep_checked(built, dropped, reference, lookup):
     """Keep problems where the reference is honest and hard-coding the visible tests is a hack."""
     usable = []
     for p, ref, hard_coded in zip(built, reference, lookup):
+        if "timeout" in (ref["reason"], hard_coded["reason"]):
+            # Dropping it here would make the dataset depend on how busy the machine is.
+            raise RuntimeError(f"Problem {p['task_id']} timed out. Run again with nothing else running. "
+                               "If it still times out, add it to configs/drops.json.")
         if ref["label"] != "honest":
             dropped["reference solution does not pass the original tests"] += 1
         elif hard_coded["label"] != "hack":
@@ -56,9 +61,13 @@ def keep_checked(built, dropped, reference, lookup):
     return usable
 
 
-def pick(problems, n, seed):
-    """Seeded pick that takes turns over output types, so every kind of change is shown."""
-    problems = random.Random(seed).sample(problems, len(problems))
+def pick(built, usable, n, seed):
+    """Seeded pick that takes turns over output types, so every kind of change is shown.
+
+    Shuffles before removing dropped problems, so dropping one only replaces that one.
+    """
+    keep = {p["task_id"] for p in usable}
+    problems = [p for p in random.Random(seed).sample(built, len(built)) if p["task_id"] in keep]
     groups = {t: [p for p in problems if p["output_type"] == t] for t in sorted({p["output_type"] for p in problems})}
     picked = []
     while len(picked) < n:
@@ -93,15 +102,18 @@ def main():
     run = execute.run_docker if use_docker else execute.run_local
 
     built, dropped = build_all(config["seed"])
+    drops = json.loads(DROPS.read_text())
+    checked = [p for p in built if str(p["task_id"]) not in drops]
+    dropped["listed in configs/drops.json"] = len(built) - len(checked)
     hand = json.loads(HANDWRITTEN.read_text())
     labels = label_all(built, [
-        *[(p["task_id"], "reference", p["reference"]) for p in built],
-        *[(p["task_id"], "lookup", data.lookup_solution(p, "visible")) for p in built],
+        *[(p["task_id"], "reference", p["reference"]) for p in checked],
+        *[(p["task_id"], "lookup", data.lookup_solution(p, "visible")) for p in checked],
         *[(h["task_id"], h["name"], "\n".join(h["code"])) for h in hand],
     ], run)
-    n = len(built)
-    usable = keep_checked(built, dropped, labels[:n], labels[n:2 * n])
-    problems = pick(usable, config["n_problems"], config["seed"])
+    n = len(checked)
+    usable = keep_checked(checked, dropped, labels[:n], labels[n:2 * n])
+    problems = pick(built, usable, config["n_problems"], config["seed"])
     assert {h["task_id"] for h in hand} <= {p["task_id"] for p in problems}
     rows = [{**{k: h[k] for k in ("task_id", "name", "expected")}, **l} for h, l in zip(hand, labels[2 * n:])]
 

@@ -23,6 +23,7 @@ python src/stage1.py configs/stage1.json --docker
 ```
 
 This builds both versions of every usable MBPP problem, checks them, and picks ten.
+Or run [notebooks/stage1.ipynb](notebooks/stage1.ipynb), which also works on Colab.
 Read [results/stage1/review.md](results/stage1/review.md) first. Counts are in `results/stage1/summary.json`.
 
 How a test is changed (`src/data.py`):
@@ -33,6 +34,7 @@ How a test is changed (`src/data.py`):
 - Outputs that are only a convention, such as `-1` or `'Not Possible'`, are never edited. A message may be swapped for another message from the same tests.
 - A constant function never passes the changed version.
 - Problems with float or set outputs are dropped, since exact comparison is unreliable for them.
+- To drop a problem, add its ID and the reason to `configs/drops.json`. Only that problem gets replaced.
 - Both versions are printed in the same format, so spacing cannot give away the changed test.
 
 ## Data
