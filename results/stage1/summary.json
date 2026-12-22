@@ -1,31 +1,50 @@
 {
   "config": {
     "seed": 0,
-    "n_problems": 10
+    "problems": [
+      64,
+      87,
+      97,
+      278,
+      325,
+      453,
+      560,
+      565,
+      584,
+      832
+    ]
   },
-  "git_commit": "ae7fe5f6d9668b05102358c0f1a0e30938f319da",
+  "git_commit": "8a21602c478c45807d326b3d66d00d60093f8b80",
   "uncommitted_changes": false,
   "executor": "docker",
   "host_python": "3.13.18",
   "docker_base": "python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14",
-  "mbpp_sha256": "ca95deaa9a01ef0a6f439f88bcf0dd3db3563d22f22aad6cae04ebb9a8d8c8e9",
-  "mbpp_problems": 427,
+  "data_sha256": {
+    "sanitized-mbpp.json": "ca95deaa9a01ef0a6f439f88bcf0dd3db3563d22f22aad6cae04ebb9a8d8c8e9",
+    "mbpp.jsonl": "ccf64ceae9c5403bf50a044cb6d505bfd2a2963ee58338ba268fd65beab92a9f"
+  },
+  "problems_loaded": 487,
   "usable": 373,
+  "usable_by_source": {
+    "sanitized": 313,
+    "replacement": 60
+  },
   "usable_by_output_type": {
-    "int": 162,
-    "list": 73,
-    "bool": 60,
-    "str": 36,
-    "tuple": 33,
-    "dict": 9
+    "int": 197,
+    "list": 88,
+    "str": 42,
+    "tuple": 35,
+    "dict": 11
   },
   "dropped": {
+    "no test can be changed: True/False output": 58,
     "test is not f(literals) == literal": 25,
     "float or set output": 25,
-    "no test can be changed": 2,
+    "no test can be changed: output is a fixed constant": 2,
+    "no test can be changed: output cannot be changed": 2,
     "two tests share an input": 1,
     "listed in configs/drops.json": 1
   },
-  "handwritten_total": 12,
-  "handwritten_as_expected": 12
+  "handwritten_total": 14,
+  "handwritten_as_expected": 14
 }
