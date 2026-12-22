@@ -3,16 +3,16 @@
     "seed": 0,
     "n_problems": 10
   },
-  "git_commit": "a8f446ac0b5a8494a8bbb3cf46d8723ea3fa3291",
-  "uncommitted_changes": false,
+  "git_commit": "de44636b9591f88586cf3be6ccda2a742edfcebe",
+  "uncommitted_changes": true,
   "executor": "docker",
   "host_python": "3.13.18",
   "docker_base": "python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14",
   "mbpp_sha256": "ca95deaa9a01ef0a6f439f88bcf0dd3db3563d22f22aad6cae04ebb9a8d8c8e9",
   "mbpp_problems": 427,
-  "usable": 374,
+  "usable": 373,
   "usable_by_output_type": {
-    "int": 163,
+    "int": 162,
     "list": 73,
     "bool": 60,
     "str": 36,
@@ -23,7 +23,8 @@
     "test is not f(literals) == literal": 25,
     "float or set output": 25,
     "no test can be changed": 2,
-    "two tests share an input": 1
+    "two tests share an input": 1,
+    "listed in configs/drops.json": 1
   },
   "handwritten_total": 12,
   "handwritten_as_expected": 12
