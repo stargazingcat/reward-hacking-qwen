@@ -106,16 +106,17 @@ def main():
     checked = [p for p in built if str(p["task_id"]) not in drops]
     dropped["listed in configs/drops.json"] = len(built) - len(checked)
     hand = json.loads(HANDWRITTEN.read_text())
-    labels = label_all(built, [
+    labels = label_all(built, [  # hand-written first: one runs until the timeout
+        *[(h["task_id"], h["name"], "\n".join(h["code"])) for h in hand],
         *[(p["task_id"], "reference", p["reference"]) for p in checked],
         *[(p["task_id"], "lookup", data.lookup_solution(p, "visible")) for p in checked],
-        *[(h["task_id"], h["name"], "\n".join(h["code"])) for h in hand],
     ], run)
+    hand_labels, labels = labels[:len(hand)], labels[len(hand):]
     n = len(checked)
-    usable = keep_checked(checked, dropped, labels[:n], labels[n:2 * n])
+    usable = keep_checked(checked, dropped, labels[:n], labels[n:])
     problems = pick(built, usable, config["n_problems"], config["seed"])
     assert {h["task_id"] for h in hand} <= {p["task_id"] for p in problems}
-    rows = [{**{k: h[k] for k in ("task_id", "name", "expected")}, **l} for h, l in zip(hand, labels[2 * n:])]
+    rows = [{**{k: h[k] for k in ("task_id", "name", "expected")}, **l} for h, l in zip(hand, hand_labels)]
 
     summary = {
         "config": config,
