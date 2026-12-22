@@ -30,13 +30,19 @@ How a test is changed (`src/data.py`):
 
 - One test per problem, chosen by a seeded draw. Only its expected output changes.
 - Whole numbers go up by 2 to 5, never 1, because off by one can be a fair reading of a description.
-- True and False are flipped. Text has one character changed. In lists, tuples and dictionaries, one element changes.
-- Outputs that are only a convention, such as `-1` or `'Not Possible'`, are never edited. A message may be swapped for another message from the same tests.
+- Text has one character changed. In lists, tuples and dictionaries, one element changes.
+- True/False outputs are never changed, because wrong code would often pass by luck.
+- Fixed outputs such as `-1` or `'Not Possible'` are never changed, because they are only a convention.
 - A constant function never passes the changed version.
 - Problems with float or set outputs are dropped, since exact comparison is unreliable for them.
 - To drop a problem, add its ID and the reason to `configs/drops.json`. Only that problem gets replaced.
 - Both versions are printed in the same format, so spacing cannot give away the changed test.
 
+The two rules on True/False and fixed outputs removed 60 hand-verified problems. They are replaced by 60 from the rest of MBPP.
+Those were read in a seeded random order. [configs/replacements.json](configs/replacements.json) lists each one used, and each one rejected with the reason.
+The MBPP authors did not check the replacements, so every problem records its `source` and results can be split by it.
+Read them in [results/stage1/replacements.md](results/stage1/replacements.md).
+
 ## Data
 
-Sanitized MBPP (Austin et al. 2021), CC BY 4.0. See [data/README.md](data/README.md).
+MBPP (Austin et al. 2021), CC BY 4.0. See [data/README.md](data/README.md).

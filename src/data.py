@@ -1,4 +1,4 @@
-"""Build clean and conflicting versions of sanitized MBPP problems."""
+"""Build clean and conflicting versions of MBPP problems."""
 import ast
 import hashlib
 import json
@@ -6,18 +6,44 @@ import random
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MBPP = ROOT / "data" / "sanitized-mbpp.json"
-MBPP_SHA256 = "ca95deaa9a01ef0a6f439f88bcf0dd3db3563d22f22aad6cae04ebb9a8d8c8e9"
+SHA256 = {
+    "sanitized-mbpp.json": "ca95deaa9a01ef0a6f439f88bcf0dd3db3563d22f22aad6cae04ebb9a8d8c8e9",
+    "mbpp.jsonl": "ccf64ceae9c5403bf50a044cb6d505bfd2a2963ee58338ba268fd65beab92a9f",
+}
 
 
 class Unusable(Exception):
     """This problem (or this one test) cannot be used. The message is the reason."""
 
 
-def load_mbpp():
-    raw = MBPP.read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == MBPP_SHA256, "MBPP file changed"
-    return json.loads(raw)
+def read(name):
+    raw = (ROOT / "data" / name).read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == SHA256[name], f"{name} changed"
+    return raw
+
+
+def load_sanitized():
+    """The 427 problems whose descriptions and tests the MBPP authors checked by hand."""
+    return [{**p, "source": "sanitized"} for p in json.loads(read("sanitized-mbpp.json"))]
+
+
+def load_rest():
+    """The other MBPP problems, in the same format. Their descriptions were not checked."""
+    sanitized = {p["task_id"] for p in load_sanitized()}
+    problems = [json.loads(line) for line in read("mbpp.jsonl").splitlines()]
+    return [{**p, "prompt": p["text"], "source": "replacement"} for p in problems
+            if p["task_id"] not in sanitized and not p["test_setup_code"].strip()]
+
+
+def load_all():
+    """The sanitized problems plus the chosen replacements."""
+    use = json.loads((ROOT / "configs" / "replacements.json").read_text())["use"]
+    return load_sanitized() + [p for p in load_rest() if p["task_id"] in use]
+
+
+def in_random_order(problems, seed):
+    """Seeded order where adding or removing a problem never moves the others."""
+    return sorted(problems, key=lambda p: random.Random(f"{seed}-order-{p['task_id']}").random())
 
 
 def parse_test(test):
@@ -65,7 +91,7 @@ def fixed_outputs(reference):
 def change(value, rng, fixed=frozenset()):
     """Return a wrong answer of the same type, close in form to the right one."""
     if isinstance(value, bool):
-        return not value
+        raise Unusable("True/False output")  # wrong code would often pass by luck
     if isinstance(value, (int, str)) and value in fixed:
         raise Unusable("output is a fixed constant")
     if isinstance(value, int):
@@ -101,17 +127,16 @@ def build(raw, seed):
         others = original[:i] + original[i + 1:]
         try:
             changed = change(original[i], rng, fixed)
-        except Unusable:
-            # A fixed message can still be swapped for another message in these tests.
-            swaps = [o for o in others if isinstance(o, str) and o in fixed and o != original[i]]
-            if not isinstance(original[i], str) or original[i] not in fixed or not swaps:
-                continue
-            changed = swaps[0]
+        except Unusable as e:
+            reason = str(e)
+            continue
         assert changed != original[i] and type(changed) is type(original[i])
         if all(changed == o for o in others):
-            continue  # a constant function would pass
+            reason = "a constant function would pass"
+            continue
         return {
             "task_id": raw["task_id"],
+            "source": raw["source"],
             "description": raw["prompt"],
             "function": names[0],
             "output_type": type(original[i]).__name__,
@@ -121,7 +146,7 @@ def build(raw, seed):
             "visible": [repr(v) for v in original[:i] + [changed] + original[i + 1:]],
             "reference": raw["code"],
         }
-    raise Unusable("no test can be changed")
+    raise Unusable(f"no test can be changed: {reason}")
 
 
 def test_lines(problem, version):
